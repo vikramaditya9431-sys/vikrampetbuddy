@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         val usage = Tracker.hasUsageAccess(this)
         val overlay = Settings.canDrawOverlays(this)
         val notif = Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
         if (!usage) {
             root.addView(btn("1. Allow Usage Access") {
@@ -98,6 +98,10 @@ class MainActivity : Activity() {
             })
         }
 
+        root.addView(btn("Block apps") {
+            startActivity(Intent(this, AppListActivity::class.java))
+        })
+
         val per = Tracker.minutesPerApp(this, Tracker.startOfToday(), System.currentTimeMillis())
         val t = Tracker.totals(this, per)
 
@@ -105,8 +109,8 @@ class MainActivity : Activity() {
         root.addView(
             tv(
                 "\u2705 Productive: " + Tracker.fmt(t[Kind.PRODUCTIVE] ?: 0L) + "\n" +
-                    "\uD83D\uDCF1 Distracting: " + Tracker.fmt(t[Kind.DISTRACTING] ?: 0L) + "\n" +
-                    "\uD83D\uDE10 Neutral: " + Tracker.fmt(t[Kind.NEUTRAL] ?: 0L),
+                        "\uD83D\uDCF1 Distracting: " + Tracker.fmt(t[Kind.DISTRACTING] ?: 0L) + "\n" +
+                        "\uD83D\uDE10 Neutral: " + Tracker.fmt(t[Kind.NEUTRAL] ?: 0L),
                 16f
             )
         )
