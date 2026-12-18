@@ -13,10 +13,29 @@ object Blocker {
     fun isBlocked(ctx: Context, pkg: String): Boolean =
         pkg != ctx.packageName && pkg in blocked(ctx)
 
-    fun setBlocked(ctx: Context, pkg: String, on: Boolean) {
+    fun strictUntil(ctx: Context, pkg: String): Long =
+        Tracker.prefs(ctx).getLong("strict_$pkg", 0L)
+
+    fun isStrict(ctx: Context, pkg: String): Boolean =
+        strictUntil(ctx, pkg) > System.currentTimeMillis()
+
+    // Returns false when the change is refused because strict block is active.
+    fun setBlocked(ctx: Context, pkg: String, on: Boolean, strictDays: Int = 0): Boolean {
+        if (!on && isStrict(ctx, pkg)) return false
         val set = HashSet(blocked(ctx))
-        if (on) set.add(pkg) else set.remove(pkg)
-        Tracker.prefs(ctx).edit().putStringSet(KEY, set).apply()
+        val ed = Tracker.prefs(ctx).edit()
+        if (on) {
+            set.add(pkg)
+            if (strictDays > 0) {
+                val until = System.currentTimeMillis() + strictDays * 86_400_000L
+                if (until > strictUntil(ctx, pkg)) ed.putLong("strict_$pkg", until)
+            }
+        } else {
+            set.remove(pkg)
+            ed.remove("strict_$pkg")
+        }
+        ed.putStringSet(KEY, set).apply()
+        return true
     }
 
     fun installedApps(ctx: Context): List<Pair<String, String>> {
